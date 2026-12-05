@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Online Store - Schema Mockup</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#6b7685;--line:#8a94a3;--pk:#b7791f;--fk:#2b6cb0;--head:#243b53;--accent:#c05621}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:20px 28px 8px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--mute)}
+  .wrap{padding:8px 28px 28px;overflow-x:auto}
+  svg{background:#fff;border:1px solid #dde1e7;border-radius:10px;display:block}
+  .tname{font:600 14px sans-serif;fill:#fff}
+  .col{font:12.5px ui-monospace,Consolas,monospace;fill:var(--ink)}
+  .typ{font:11px ui-monospace,Consolas,monospace;fill:var(--mute)}
+  .badge{font:700 9.5px sans-serif}
+  .rel{font:600 11px sans-serif;fill:var(--accent);stroke:#fff;stroke-width:3px;paint-order:stroke}
+  .note{font:10.5px sans-serif;fill:var(--mute);stroke:#fff;stroke-width:3px;paint-order:stroke}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0 0;color:var(--mute);font-size:13px}
+  .legend b{padding:1px 6px;border-radius:4px;color:#fff;font-size:11px}
+  table.dec{border-collapse:collapse;margin-top:18px;background:#fff;width:100%;max-width:1180px}
+  table.dec th,table.dec td{border:1px solid #dde1e7;padding:7px 10px;text-align:left;font-size:13px;vertical-align:top}
+  table.dec th{background:var(--head);color:#fff}
+  h2{font-size:16px;margin:26px 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Online Store Database &mdash; Schema Mockup</h1>
+  <p>MySQL 8 / InnoDB &middot; 10 tables &middot; no derived/aggregated columns (totals, tiers computed in queries) &middot; 1:1, 1:N, M:N (OrderItems, Reviews) and self-reference. Star-style layout: Orders is the hub. Matches online_store_Schema.sql.</p>
+</header>
+<div class="wrap">
+  <svg id="d" width="1480" height="900" viewBox="0 0 1480 900"></svg>
+  <div class="legend">
+    <span><b style="background:var(--pk)">PK</b> primary key</span>
+    <span><b style="background:var(--fk)">FK</b> foreign key</span>
+    <span><b style="background:#718096">UQ</b> unique</span>
+    <span><b style="background:#a0aec0">NULL</b> optional</span>
+    <span style="color:var(--accent)">Orange labels = cardinality (parent side first) + ON DELETE</span>
+  </div>
+
+  <h2>ON DELETE / ON UPDATE decisions (proposed)</h2>
+  <table class="dec">
+    <tr><th>Relationship</th><th>Type</th><th>ON DELETE</th><th>ON UPDATE</th><th>Why</th></tr>
+    <tr><td>Customers &rarr; CustomerProfiles</td><td>1:1</td><td>CASCADE</td><td>CASCADE</td><td>The profile has no meaning without its customer.</td></tr>
+    <tr><td>Customers &rarr; Orders</td><td>1:N</td><td>RESTRICT</td><td>CASCADE</td><td>Order history must not disappear when a customer is deleted.</td></tr>
+    <tr><td>Employees &rarr; Orders</td><td>1:N</td><td>SET NULL</td><td>CASCADE</td><td>The order stays if the handling employee leaves.</td></tr>
+    <tr><td>Employees &rarr; Employees (ManagerID)</td><td>1:N self</td><td>SET NULL</td><td>RESTRICT</td><td>Subordinates remain, just without a manager.</td></tr>
+    <tr><td>Categories &rarr; Products</td><td>1:N</td><td>RESTRICT</td><td>CASCADE</td><td>Cannot delete a category that still has products.</td></tr>
+    <tr><td>Orders &rarr; OrderItems</td><td>1:N</td><td>CASCADE</td><td>CASCADE</td><td>Line items belong to the order.</td></tr>
+    <tr><td>Products &rarr; OrderItems</td><td>1:N</td><td>RESTRICT</td><td>CASCADE</td><td>A sold product must stay for history; use IsActive = 0 instead.</td></tr>
+    <tr><td>Orders &rarr; Payments</td><td>1:N</td><td>RESTRICT</td><td>CASCADE</td><td>Financial records are kept.</td></tr>
+    <tr><td>Orders &rarr; Shipments</td><td>1:1 (UNIQUE OrderID)</td><td>RESTRICT</td><td>CASCADE</td><td>Shipping records are kept; one shipment per order.</td></tr>
+    <tr><td>Customers &rarr; Reviews</td><td>1:N</td><td>CASCADE</td><td>CASCADE</td><td>A review has no meaning without its author.</td></tr>
+    <tr><td>Products &rarr; Reviews</td><td>1:N</td><td>CASCADE</td><td>CASCADE</td><td>A review has no meaning without its product (a sold product cannot be deleted anyway).</td></tr>
+  </table>
+</div>
+
+<script>
+const NS="http://www.w3.org/2000/svg", W=275, HH=30, RH=22;
+// c: [name, type, flags]  flags: PK FK UQ NULL
+const T={
+ Customers:{x:440,y:40,c:[["CustomerID","INT AI","PK"],["FirstName","VARCHAR(50)",""],["LastName","VARCHAR(50)",""],["Email","VARCHAR(100)","UQ"],["Phone","VARCHAR(20)","NULL"],["CreatedAt","DATETIME",""]]},
+ CustomerProfiles:{x:40,y:60,c:[["CustomerID","INT","PK,FK"],["Address","VARCHAR(200)","NULL"],["City","VARCHAR(50)","NULL"],["BirthDate","DATE","NULL"],["Notes","VARCHAR(200)","NULL"]]},
+ Employees:{x:440,y:700,c:[["EmployeeID","INT AI","PK"],["FullName","VARCHAR(100)",""],["Email","VARCHAR(100)","UQ"],["Role","VARCHAR(30)",""],["ManagerID","INT","FK,NULL"],["HireDate","DATE",""]]},
+ Orders:{x:440,y:400,c:[["OrderID","INT AI","PK"],["CustomerID","INT","FK"],["EmployeeID","INT","FK,NULL"],["OrderDate","DATETIME",""],["OrderStatus","VARCHAR(20)",""],["ShippingAddress","VARCHAR(200)",""],["ShippingCity","VARCHAR(50)",""]]},
+ OrderItems:{x:1155,y:420,c:[["OrderID","INT","PK,FK"],["ProductID","INT","PK,FK"],["Quantity","INT > 0",""],["UnitPrice","DECIMAL(12,2) > 0",""]]},
+ Payments:{x:40,y:400,c:[["PaymentID","INT AI","PK"],["OrderID","INT","FK"],["PaymentDate","DATETIME",""],["Amount","DECIMAL(12,2) > 0",""],["PaymentMethod","VARCHAR(30)",""],["PaymentStatus","VARCHAR(20)",""]]},
+ Shipments:{x:1155,y:650,c:[["ShipmentID","INT AI","PK"],["OrderID","INT","FK,UQ"],["TrackingNumber","VARCHAR(100)","UQ,NULL"],["Carrier","VARCHAR(50)","NULL"],["ShipmentDate","DATETIME","NULL"],["DeliveredAt","DATETIME","NULL"],["ShipmentStatus","VARCHAR(20)",""]]},
+ Products:{x:1155,y:170,c:[["ProductID","INT AI","PK"],["CategoryID","INT","FK"],["ProductName","VARCHAR(100)",""],["UnitPrice","DECIMAL(12,2) > 0",""],["StockQty","INT >= 0",""],["IsActive","TINYINT(1)",""]]},
+ Categories:{x:1155,y:20,c:[["CategoryID","INT AI","PK"],["CategoryName","VARCHAR(50)","UQ"],["Description","VARCHAR(200)","NULL"]]},
+ Reviews:{x:815,y:40,c:[["ReviewID","INT AI","PK"],["CustomerID","INT","FK"],["ProductID","INT","FK"],["Rating","TINYINT 1-5",""],["Comment","VARCHAR(500)","NULL"],["ReviewDate","DATETIME",""]]}
+};
+const svg=document.getElementById('d');
+function el(n,a,t){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!==undefined)e.textContent=t;svg.appendChild(e);return e}
+// arrow marker
+const defs=document.createElementNS(NS,'defs');defs.innerHTML='<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#8a94a3"/></marker>';svg.appendChild(defs);
+// relationships first (under cards)
+function path(d,lbl,lx,ly,sub,an){el('path',{d,fill:'none',stroke:'#8a94a3','stroke-width':1.6,'marker-end':'url(#a)'});
+ el('text',{x:lx,y:ly,class:'rel','text-anchor':an||'start'},lbl); if(sub)el('text',{x:lx,y:ly+12,class:'note','text-anchor':an||'start'},sub)}
+path('M577,202 V400','1:N',585,270,'DEL: RESTRICT');
+path('M440,130 H315','1:1',323,108,'DEL: CASCADE');
+path('M577,700 V584','1:N',585,640,'DEL: SET NULL');
+path('M440,790 H410 V750 H440','1:N self',402,722,'ManagerID, SET NULL','end');
+path('M440,470 H315','1:N',323,448,'DEL: RESTRICT');
+path('M715,470 H1155','1:N',725,448,'DEL: CASCADE');
+path('M1292,332 V420','1:N',1300,370,'DEL: RESTRICT');
+path('M1292,116 V170','1:N',1300,140,'DEL: RESTRICT');
+path('M715,545 H1035 V740 H1155','1:1 (UQ OrderID)',1043,650,'DEL: RESTRICT');
+path('M715,100 H815','1:N',723,78,'DEL: CASCADE');
+path('M1155,250 H1015 V202','1:N',1023,228,'DEL: CASCADE');
+el('rect',{x:1140,y:548,width:290,height:20,rx:10,fill:'#fff5eb',stroke:'#c05621','stroke-dasharray':'4 3'});
+el('text',{x:1292,y:562,'text-anchor':'middle',class:'rel'},'Orders  M : N  Products  (via OrderItems)');
+el('rect',{x:805,y:8,width:280,height:20,rx:10,fill:'#fff5eb',stroke:'#c05621','stroke-dasharray':'4 3'});
+el('text',{x:945,y:22,'text-anchor':'middle',class:'rel'},'Customers  M : N  Products  (via Reviews)');
+el('text',{x:815,y:216,class:'note'},'UQ (CustomerID, ProductID) - one review per product');
+// cards
+for(const name in T){
+ const t=T[name],h=HH+t.c.length*RH;
+ el('rect',{x:t.x+3,y:t.y+3,width:W,height:h,rx:8,fill:'#00000014'});
+ el('rect',{x:t.x,y:t.y,width:W,height:h,rx:8,fill:'#fff',stroke:'#c5ccd6'});
+ el('path',{d:`M${t.x},${t.y+HH} V${t.y+8} a8,8 0 0 1 8,-8 H${t.x+W-8} a8,8 0 0 1 8,8 V${t.y+HH} z`,fill:name==='Orders'?'#c05621':'#243b53'});
+ el('text',{x:t.x+12,y:t.y+20,class:'tname'},name);
+ t.c.forEach((c,i)=>{
+  const y=t.y+HH+i*RH+15;
+  if(i>0)el('line',{x1:t.x,x2:t.x+W,y1:t.y+HH+i*RH,y2:t.y+HH+i*RH,stroke:'#edf0f4'});
+  el('text',{x:t.x+12,y,class:'col'},c[0]);
+  el('text',{x:t.x+W-10,y,class:'typ','text-anchor':'end'},c[1]);
+  // badges
+  let bx=t.x+W-10-c[1].length*6.6-8;
+  c[2].split(',').filter(Boolean).reverse().forEach(f=>{
+   const col={PK:'#b7791f',FK:'#2b6cb0',UQ:'#718096',NULL:'#a0aec0'}[f],w=f==='NULL'?30:22;
+   bx-=w;el('rect',{x:bx,y:y-11,width:w,height:14,rx:3,fill:col});
+   el('text',{x:bx+w/2,y:y,class:'badge',fill:'#fff','text-anchor':'middle'},f);bx-=4;
+  });
+ });
+}
+</script>
+</body>
+</html>
