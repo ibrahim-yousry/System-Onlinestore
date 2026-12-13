@@ -1,20 +1,3 @@
--- ============================================================
--- Tests: Part 1 + Part 2 (ON DELETE / ON UPDATE behaviour + rule violations)
--- Part 1 tables: Customers, CustomerProfiles, Employees, Categories, Products
--- Part 2 tables: Orders, OrderItems, Payments, Shipments, Reviews
--- Run AFTER online_store_Schema.sql. The data script is NOT required:
--- every group builds its own test rows with IDs >= 9000.
---
--- Labels: P1-A..P1-D = Part 1 groups, P2-A..P2-F = Part 2 groups.
--- Every group runs inside a transaction that ends with ROLLBACK,
--- so the database stays unchanged.
--- Statements marked "EXPECTED ERROR" must be rejected (take a screenshot).
---
--- IMPORTANT: run with "Continue on SQL Script Errors" enabled in Workbench
--- (Query menu), or in the terminal:  mysql --force < tests.sql
--- Otherwise the script stops at the first expected error and leaves
--- a transaction open.
--- ============================================================
 USE OnlineStoreDB;
 ROLLBACK;  -- close any transaction left open by a previous run
 
@@ -252,7 +235,7 @@ UPDATE Payments SET PaymentStatus = 'Pending' WHERE PaymentID = 9601;
 UPDATE Orders SET OrderStatus = 'Delivered' WHERE OrderID = 9501;
 -- P2-F9 EXPECTED ERROR 1062: a second shipment for the same order (UNIQUE OrderID)
 INSERT INTO Shipments (OrderID, TrackingNumber, Carrier, ShipmentStatus) VALUES (9501, 'TRK-T2-9702', 'DHL', 'Pending');
--- P2-F10 EXPECTED ERROR 3819: Delivered shipment without a delivery date (CHECK)
+-- P2-F10 EXPECTED ERROR 1644: Invalid shipment transition Pending -> Delivered
 UPDATE Shipments SET ShipmentStatus = 'Delivered' WHERE ShipmentID = 9701;
 -- P2-F11 EXPECTED ERROR 3819: delivered before shipped (CHECK)
 UPDATE Shipments SET ShipmentDate = '2026-12-02 10:00:00', DeliveredAt = '2026-12-01 10:00:00' WHERE ShipmentID = 9701;
